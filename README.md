@@ -14,6 +14,7 @@ how much each person has spent.
 - See the remaining balance and a per-member spending breakdown.
 - Browse recent transactions.
 - Adjust the starting balance.
+- **Low-balance alerts**: set a threshold and every member gets a notification when the balance drops below it.
 - **Persistent menu button** (bottom-left of the message field) with every operation one tap away.
 
 ## Requirements
@@ -52,7 +53,7 @@ Stop the bot with `Ctrl+C`.
 |---|---|
 | `/start` | Register and show the main menu |
 | `/menu` | Open the main menu (also available via the persistent menu button) |
-| `/create <name>` | Create a shared account (choose EUR/USD, then starting balance) |
+| `/create <name>` | Create a shared account (EUR/USD, starting balance, optional alert threshold) |
 | `/invite` | Generate a single-use join link (owner only) |
 | `/spend <amount> [note]` | Record an expense |
 | `/income <amount> [note]` | Record an income |
@@ -60,6 +61,7 @@ Stop the bot with `Ctrl+C`.
 | `/history [n]` | Last `n` transactions (default 10) |
 | `/accounts` | List and switch the active account |
 | `/setbalance <amount>` | Set the starting balance (owner only) |
+| `/threshold [amount\|off]` | Set or disable the low-balance alert threshold (any member) |
 | `/skip` | Skip an optional step |
 | `/cancel` | Cancel the current action |
 | `/help` | Command reference |
@@ -76,6 +78,24 @@ operations — no need to remember slash commands or scroll back to `/start`.
 The catalog lives in `bot/menu.py`, so adding an operation there is enough.  No
 BotFather configuration is required.  If Telegram is unreachable at startup the
 bot logs a warning and keeps working; the button is configured on the next start.
+
+## Low-balance alerts
+
+When creating an account, the bot asks for a low-balance threshold (or lets you
+skip it).  For an existing account, use `/threshold 500`, or press the
+**🔔 Threshold** button in the main menu.  `/threshold off` disables alerts.
+
+When the remaining balance drops **below** the threshold, every member of the
+account receives a DM.  The alert is sent once per crossing: it re-arms only
+after the balance climbs back to or above the threshold, so a run of expenses
+does not spam the chat.  `/balance` shows the current threshold.
+
+If you set a threshold that is already above the current balance, the alert is
+sent immediately — including when creating an account with a below-threshold
+starting balance.
+
+Alerts are stored in the `balance_alerts` table, which is created automatically
+on startup — existing SQLite databases need no manual migration.
 
 ## How the numbers work
 
@@ -101,10 +121,11 @@ bot/
 ├─ currency.py      # minor-unit parsing / formatting
 ├─ keyboards.py     # inline keyboards
 ├─ menu.py          # persistent menu button + command catalog
+├─ notifications.py # low-balance notification delivery
 ├─ states.py        # FSM state groups
 ├─ utils.py         # HTML escaping
 ├─ handlers/        # common, start, account, invite, transactions, balance
-└─ services/        # accounts, invites, balance aggregation
+└─ services/        # accounts, alerts, invites, balance aggregation
 smoke_test.py       # currency, DB services, imports
 flow_test.py        # handler + FSM flows
 routing_test.py     # dispatcher routing/filters (mocked HTTP)

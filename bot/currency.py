@@ -54,11 +54,12 @@ def _normalise_decimal(text: str) -> str:
     return text
 
 
-def parse_amount(text: str, currency: str) -> int:
+def parse_amount(text: str, currency: str, *, allow_zero: bool = False) -> int:
     """Parse a human amount into integer minor units.
 
     Accepts ``12.50``, ``12,50`` and spaced thousands like ``1 234,56``.
-    Raises :class:`ValueError` for invalid or non-positive input.
+    Raises :class:`ValueError` for invalid or non-positive input unless
+    ``allow_zero`` is set.
     """
     normalised = _normalise_decimal(text)
     try:
@@ -67,16 +68,23 @@ def parse_amount(text: str, currency: str) -> int:
         raise ValueError("That doesn't look like a number.") from exc
     if not value.is_finite():
         raise ValueError("That doesn't look like a number.")
-    if value <= 0:
+    if value < 0:
+        raise ValueError("Amount must not be negative.")
+    if value == 0 and not allow_zero:
         raise ValueError("Amount must be greater than zero.")
 
     exponent = currency_exponent(currency)
     quantum = Decimal(1).scaleb(-exponent)
     rounded = value.quantize(quantum, rounding=ROUND_HALF_UP)
     minor = int(rounded.scaleb(exponent))
-    if minor <= 0:
+    if minor < 0 or (minor == 0 and not allow_zero):
         raise ValueError("Amount must be greater than zero.")
     return minor
+
+
+def parse_threshold(text: str, currency: str) -> int:
+    """Parse a low-balance threshold.  Unlike amounts, zero is allowed."""
+    return parse_amount(text, currency, allow_zero=True)
 
 
 def format_money(minor: int, currency: str) -> str:

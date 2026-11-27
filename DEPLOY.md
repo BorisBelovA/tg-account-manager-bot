@@ -128,6 +128,9 @@ sudo systemctl restart expensebot         # systemd
 
 ## 7. Notes
 
+- **Schema changes:** `init_db()` runs SQLAlchemy `create_all()`, so new tables
+  (e.g. `balance_alerts` for low-balance alerts) are added automatically on
+  startup. Existing data is not modified; back up `data/bot.db` before updates.
 - **Timezone:** the container sets `TZ=Europe/Nicosia` and installs `tzdata`.
   Without it `/history` shows UTC times on most VPSes.
 - **Secrets:** `.env` is git-ignored and excluded from the image; pass it only

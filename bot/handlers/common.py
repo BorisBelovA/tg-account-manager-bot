@@ -12,7 +12,7 @@ router = Router(name="common")
 
 HELP_TEXT = (
     "<b>Shared expense bot</b>\n\n"
-    "Tip: the menu button next to the message field opens this list at any time.\n\n"
+    "Tip: the menu button next to the message field lists these commands at any time.\n\n"
     "<b>Money</b>\n"
     "/spend &lt;amount&gt; [note] — record an expense\n"
     "/income &lt;amount&gt; [note] — record an income\n"
@@ -22,7 +22,8 @@ HELP_TEXT = (
     "/create &lt;name&gt; — create a shared account\n"
     "/invite — invite another member (owner only)\n"
     "/accounts — switch active account\n"
-    "/setbalance &lt;amount&gt; — set the starting balance (owner only)\n\n"
+    "/setbalance &lt;amount&gt; — set the starting balance (owner only)\n"
+    "/threshold &lt;amount|off&gt; — low-balance alerts (any member)\n\n"
     "<b>Other</b>\n"
     "/menu — open the main menu\n"
     "/cancel — cancel the current action\n"

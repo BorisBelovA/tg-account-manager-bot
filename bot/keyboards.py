@@ -17,8 +17,9 @@ def main_menu() -> InlineKeyboardMarkup:
             ],
             [
                 InlineKeyboardButton(text="📁 Accounts", callback_data="menu:accounts"),
-                InlineKeyboardButton(text="❓ Help", callback_data="menu:help"),
+                InlineKeyboardButton(text="🔔 Threshold", callback_data="menu:threshold"),
             ],
+            [InlineKeyboardButton(text="❓ Help", callback_data="menu:help")],
         ]
     )
 
@@ -44,6 +45,27 @@ def confirm_account_keyboard() -> InlineKeyboardMarkup:
             ],
         ]
     )
+
+
+def create_threshold_keyboard() -> InlineKeyboardMarkup:
+    """Threshold step while creating an account (optional)."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="⏭ Skip alerts", callback_data="thr:skip")],
+            [InlineKeyboardButton(text="✖ Cancel", callback_data="flow:cancel")],
+        ]
+    )
+
+
+def threshold_actions_keyboard(has_threshold: bool) -> InlineKeyboardMarkup:
+    """Actions while editing an existing account's threshold."""
+    rows: list[list[InlineKeyboardButton]] = []
+    if has_threshold:
+        rows.append(
+            [InlineKeyboardButton(text="🚫 Disable alerts", callback_data="thr:disable")]
+        )
+    rows.append([InlineKeyboardButton(text="✖ Cancel", callback_data="flow:cancel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def category_keyboard(categories: list[str]) -> InlineKeyboardMarkup:

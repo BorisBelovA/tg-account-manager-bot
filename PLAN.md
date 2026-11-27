@@ -35,8 +35,9 @@ good way to split/track who spent what. The bot gives a shared ledger in Telegra
 5. Show remaining balance and per-member spend breakdown.
 6. List recent transactions.
 7. Adjust the starting balance (`/setbalance`).
-8. Persistent menu button (bottom-left of the message input) listing all account operations.
-9. Basic validation and friendly error messages.
+8. Configurable low-balance threshold; notify every member when the balance drops below it.
+9. Persistent menu button (bottom-left of the message input) listing all account operations.
+10. Basic validation and friendly error messages.
 
 ### Iteration 2 — reports & analytics (deferred)
 
@@ -97,6 +98,11 @@ account_members
   user_id       FK -> users.id      ┘
   role          TEXT                'owner' | 'member'
   joined_at     TIMESTAMP
+
+balance_alerts
+  account_id    FK -> accounts.id   PK (one setting row per account)
+  threshold     INTEGER             low-balance threshold, minor units
+  alert_sent    BOOLEAN             edge guard; reset after recovery
 
 invites
   id            PK
@@ -193,6 +199,10 @@ earned_by_member(account, user) =
 - `initial_balance` is an integer minor-unit value stored on the account.
 - `/setbalance <amount>` rewrites `initial_balance`; because the ledger is unchanged,
   this is safe and idempotent.
+- Low-balance alerts are **edge-triggered**: when `balance < threshold` while
+  `alert_sent` is false, every member is notified and the guard is set. The guard
+  resets once the balance reaches or exceeds the threshold, so the next drop can
+  notify again. The guard is persisted, so a bot restart does not repeat the alert.
 - Iteration 2 `/reconcile` will compute an **adjustment** transaction so the full
   audit trail is preserved instead of silently overwriting.
 
@@ -206,11 +216,12 @@ earned_by_member(account, user) =
 |---|---|---|
 | `/start` | — | Register user, show main menu (inline keyboard) |
 | `/menu` | — | Open the operations menu (same as the persistent menu button) |
-| `/create <name>` | `/create Family` | Start create-account flow (currency → initial balance → confirm) |
+| `/create <name>` | `/create Family` | Start create-account flow (currency → initial balance → threshold → confirm) |
 | `/invite` | — | Generate join link for the current account |
 | `/spend <amount>` | `/spend 12.50` | Start expense flow (category → note → confirm) |
 | `/income <amount>` | `/income 1500` | Start income flow (category → note → confirm) |
 | `/setbalance <amount>` | `/setbalance 800` | Rewrite the starting balance |
+| `/threshold [amount\|off]` | `/threshold 500` | Set or disable the low-balance alert threshold |
 | `/balance` | — | Remaining balance + per-member breakdown |
 | `/history [n]` | `/history 10` | Last n transactions (default 10) |
 | `/accounts` | — | List accounts the user belongs to; switch active account |
@@ -283,6 +294,7 @@ Brother:          sees confirmation "You joined <account>"
 | View balance / history | ✅ | ✅ |
 | Invite | ✅ | ❌ (iter 1) |
 | Edit name / set balance | ✅ | ❌ (iter 1) |
+| Set low-balance threshold | ✅ | ✅ (shared notification preference) |
 | Delete account / remove member | ✅ | ❌ (iter 2) |
 
 Iteration 1 keeps roles binary and minimal; iteration 2 can add "editor" vs
@@ -351,14 +363,16 @@ tg-expense-bot/
 │  ├─ currency.py             # CURRENCIES table + to_minor/format_money
 │  ├─ handlers/
 │  │  ├─ start.py             # /start + deep-link routing
-│  │  ├─ account.py           # /create, /accounts, /setbalance
+│  │  ├─ account.py           # /create, /accounts, /threshold, /setbalance
 │  │  ├─ invite.py            # /invite, invite acceptance
 │  │  ├─ transactions.py      # /spend, /income, /history
 │  │  └─ balance.py           # /balance
 │  ├─ services/
 │  │  ├─ balance.py           # aggregation queries
+│  │  ├─ alerts.py            # low-balance threshold + edge detection
 │  │  ├─ invites.py           # token generation/validation
 │  │  └─ accounts.py          # membership checks, active-account
+│  ├─ notifications.py        # notification delivery to members
 │  ├─ states.py               # aiogram StatesGroups (FSM)
 │  ├─ menu.py                 # persistent menu button + command catalog
 │  └─ keyboards.py            # inline keyboards

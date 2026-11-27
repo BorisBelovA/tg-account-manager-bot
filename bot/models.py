@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     DateTime,
     ForeignKey,
@@ -74,6 +75,22 @@ class UserActiveAccount(Base):
 
     user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     account_id = Column(ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False)
+
+
+class BalanceAlert(Base):
+    """Low-balance notification setting for an account.
+
+    ``alert_sent`` is an edge-trigger guard: the alert is sent once when the
+    balance crosses below ``threshold`` and re-armed when it climbs back to or
+    above the threshold.  Keeping the flag in the database means a bot restart
+    does not re-send an alert for an account that is still below the limit.
+    """
+
+    __tablename__ = "balance_alerts"
+
+    account_id = Column(ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True)
+    threshold = Column(Integer, nullable=False)  # non-negative minor units
+    alert_sent = Column(Boolean, nullable=False, default=False)
 
 
 class Invite(Base):

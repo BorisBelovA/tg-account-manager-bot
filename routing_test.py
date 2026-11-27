@@ -143,53 +143,62 @@ async def main() -> None:
         "routing: FSM state advanced",
     )
 
-    # 4. Initial balance text is accepted.
+    # 4. Initial balance text is accepted and moves to the threshold step.
     await send_text("500")
-    check("Please confirm" in last_text(), "routing: initial balance accepted")
+    check("threshold" in last_text().lower(), "routing: initial balance -> threshold step")
 
-    # 5. Confirm callback creates the account.
+    # 5. Skipping the optional threshold moves to confirmation.
+    await send_callback("thr:skip")
+    check("Please confirm" in last_text(), "routing: threshold skip -> confirm step")
+
+    # 6. Confirm callback creates the account.
     await send_callback("acct:create")
     check("created" in last_text().lower(), "routing: account created")
 
-    # 6. /balance shows the starting bank balance.
+    # 7. /threshold configures alerts for an existing account.
+    await send_text("/threshold 100")
+    check("Low-balance alert" in last_text(), "routing: /threshold updates limit")
+
+    # 8. /balance shows the starting bank balance and the alert threshold.
     await send_text("/balance")
     check("Remaining balance" in last_text() and "€500.00" in last_text(), "routing: balance shows €500.00")
+    check("Alert threshold" in last_text() and "€100.00" in last_text(), "routing: balance shows threshold")
 
-    # 7. /spend prompts for a category (no categories yet).
+    # 9. /spend prompts for a category (no categories yet).
     await send_text("/spend 12.50")
     check("Choose a category" in last_text(), "routing: /spend prompts category")
 
-    # 8. Skipping the category moves to the note step.
+    # 10. Skipping the category moves to the note step.
     await send_callback("cat:skip")
     check("note" in last_text().lower(), "routing: category skip -> note step")
 
-    # 9. Typing a note moves to confirmation.
+    # 11. Typing a note moves to confirmation.
     await send_text("lunch")
     check("Please confirm" in last_text(), "routing: note -> confirm step")
 
-    # 10. Confirming records the expense.
+    # 12. Confirming records the expense.
     await send_callback("tx:confirm")
     check("recorded" in last_text().lower(), "routing: transaction recorded")
 
-    # 11. Balance reflects the expense.
+    # 13. Balance reflects the expense.
     await send_text("/balance")
     check("€487.50" in last_text(), "routing: balance after expense is €487.50")
 
-    # 12. /spend without an amount asks for one.
+    # 14. /spend without an amount asks for one.
     await send_text("/spend")
     check("How much is the expense" in last_text(), "routing: /spend without amount prompts")
 
-    # 13. /cancel clears the pending flow.
+    # 15. /cancel clears the pending flow.
     await send_text("/cancel")
     check("Cancelled" in last_text(), "routing: /cancel clears state")
     check(await ctx.get_state() is None, "routing: state is clear after /cancel")
 
-    # 14. A command is not swallowed by an active FSM text step.
+    # 16. A command is not swallowed by an active FSM text step.
     await send_text("/spend")
     await send_text("/help")
     check("Shared expense bot" in last_text(), "routing: /help not swallowed by FSM")
 
-    # 15. /menu clears the pending flow and renders the operations menu.
+    # 17. /menu clears the pending flow and renders the operations menu.
     await send_text("/menu")
     check("What would you like to do?" in last_text(), "routing: /menu shows the operations menu")
     check(await ctx.get_state() is None, "routing: /menu clears pending flow")
@@ -202,6 +211,13 @@ async def main() -> None:
             for button in row
         ),
         "routing: /menu exposes account operations",
+    )
+
+    # 18. The inline threshold button opens the threshold editor.
+    await send_callback("menu:threshold")
+    check(
+        "low-balance threshold" in last_text().lower(),
+        "routing: threshold menu opens editor",
     )
 
     print("\nAll routing tests passed")

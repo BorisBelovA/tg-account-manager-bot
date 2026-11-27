@@ -1,7 +1,7 @@
 """Add expense / income flows with category suggestions."""
 from __future__ import annotations
 
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
@@ -16,6 +16,7 @@ from ..keyboards import (
     transaction_confirm_keyboard,
 )
 from ..models import Account, Transaction
+from ..notifications import check_and_send_low_balance
 from ..services.accounts import ensure_user, get_active_account, is_member
 from ..services.balance import current_balance
 from ..states import AddTransaction
@@ -281,7 +282,9 @@ async def on_note_skip(callback: CallbackQuery, state: FSMContext) -> None:
 
 
 @router.callback_query(AddTransaction.waiting_confirm, F.data == "tx:confirm")
-async def on_tx_confirm(callback: CallbackQuery, state: FSMContext) -> None:
+async def on_tx_confirm(
+    callback: CallbackQuery, state: FSMContext, bot: Bot
+) -> None:
     data = await state.get_data()
     try:
         account_id = int(data["account_id"])
@@ -332,6 +335,9 @@ async def on_tx_confirm(callback: CallbackQuery, state: FSMContext) -> None:
             text += f" · {h(note)}"
         text += f"\n💰 Remaining balance: <b>{format_money(balance, currency)}</b>"
         await callback.message.answer(text)
+
+    # Runs after the confirmation so a crossing alert arrives as a separate DM.
+    await check_and_send_low_balance(bot, account_id)
 
 
 @router.callback_query(AddTransaction.waiting_confirm, F.data == "tx:cancel")

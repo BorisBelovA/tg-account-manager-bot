@@ -10,6 +10,7 @@ from ..currency import format_money
 from ..db import SessionLocal
 from ..models import Transaction, User
 from ..services.accounts import ensure_user, get_active_account
+from ..services.alerts import get_balance_alert
 from ..services.balance import current_balance, member_totals
 from ..utils import h
 
@@ -25,6 +26,8 @@ async def _send_balance(message: Message, tg_user) -> None:
             return
         balance = current_balance(session, account)
         totals = member_totals(session, account.id)
+        alert = get_balance_alert(session, account.id)
+        threshold = alert.threshold if alert is not None else None
         currency = account.currency
         name = account.name
         initial = account.initial_balance
@@ -33,6 +36,15 @@ async def _send_balance(message: Message, tg_user) -> None:
         f"🏦 <b>{h(name)}</b>",
         f"Starting balance: <b>{format_money(initial, currency)}</b>",
         f"Remaining balance: <b>{format_money(balance, currency)}</b>",
+    ]
+    if threshold is None:
+        lines.append("Low-balance alerts: <b>off</b>")
+    else:
+        suffix = " ⚠️ below threshold" if balance < threshold else ""
+        lines.append(
+            f"Alert threshold: <b>{format_money(threshold, currency)}</b>{suffix}"
+        )
+    lines += [
         "",
         "<b>Who spent what</b>",
     ]

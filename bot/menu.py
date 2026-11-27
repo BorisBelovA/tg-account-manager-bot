@@ -26,6 +26,7 @@ BOT_COMMANDS: tuple[BotCommand, ...] = (
     BotCommand(command="create", description="➕ Create a shared account"),
     BotCommand(command="invite", description="👥 Invite a member"),
     BotCommand(command="setbalance", description="🏦 Set the starting balance"),
+    BotCommand(command="threshold", description="🔔 Set low-balance threshold"),
     BotCommand(command="spend", description="➖ Add an expense"),
     BotCommand(command="income", description="💰 Add an income"),
     BotCommand(command="balance", description="📊 Show the balance"),

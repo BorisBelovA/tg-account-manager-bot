@@ -6,6 +6,7 @@ class CreateAccount(StatesGroup):
     waiting_name = State()
     waiting_currency = State()
     waiting_initial_balance = State()
+    waiting_threshold = State()
     waiting_confirm = State()
 
 
@@ -17,4 +18,8 @@ class AddTransaction(StatesGroup):
 
 
 class SetBalance(StatesGroup):
+    waiting_amount = State()
+
+
+class SetThreshold(StatesGroup):
     waiting_amount = State()
